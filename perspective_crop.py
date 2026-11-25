@@ -21,7 +21,8 @@ import numpy as np
 # ---------- 이미지 입출력 (한글 경로 대응) ----------
 
 def load_image(path):
-    """한글 경로도 읽히도록 imdecode 사용."""
+    """한글 경로도 읽히도록 imdecode 사용. \\?\\ 접두사는 역슬래시 경로에서만 유효."""
+    path = os.path.abspath(path)  # 슬래시를 역슬래시로 정규화
     data = np.fromfile(r"\\?\\" + path, dtype=np.uint8)
     return cv2.imdecode(data, cv2.IMREAD_COLOR)
 
@@ -31,7 +32,7 @@ def save_image(path, img, quality=95):
     ok, buf = cv2.imencode(ext, img, [cv2.IMWRITE_JPEG_QUALITY, quality])
     if not ok:
         raise IOError(f"저장 실패: {path}")
-    buf.tofile(path)
+    buf.tofile(r"\\?\\" + os.path.abspath(path))
 
 
 # ---------- 책 4귀퉁이 검출 ----------
