@@ -24,14 +24,15 @@ python perspective_crop.py            # 보정 폴더에 저장 (기본)
 python perspective_crop.py --same-dir # 원본과 같은 폴더에 저장
 ```
 
+- 보정 결과는 원본 해상도를 유지하며 JPEG 품질 95로 저장됩니다.
+- 콘솔에 파일별 성공/실패와 출력 크기가 표시됩니다.
+
 ## 실행 방법
 
 ```bash
 pip install opencv-python numpy
 python perspective_crop.py
 ```
-
-콘솔에 파일별 성공/실패와 출력 크기가 표시됩니다.
 
 ## 참고
 
