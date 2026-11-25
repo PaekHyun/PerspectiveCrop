@@ -3,10 +3,10 @@
 책 사진 원근 자르기 (PhotoScape X '원근 자르기' 자동화)
 - 파일 선택 창에서 사진을 고르면 책 표지 4귀퉁이를 자동 검출해
   사다리꼴을 펴서 저장합니다.
-- 결과는 선택한 파일들과 같은 폴더에 "파일명_보정.jpg" 로 저장되고,
-  검출이 맞았는지 눈으로 확인할 수 있게 "파일명_검출.jpg"(사각형 표시)도 함께 저장됩니다.
+- 기본: 선택한 파일 폴더 아래 "보정" 폴더를 만들어 결과를 저장합니다.
+- --same-dir 옵션: 원본과 같은 폴더에 "파일명_보정.jpg" / "파일명_검출.jpg" 로 저장합니다.
 
-실행: python perspective_crop.py
+실행: python perspective_crop.py [--same-dir]
 필요: pip install opencv-python numpy
 """
 
@@ -120,9 +120,13 @@ def warp_book(img, quad):
 
 # ---------- 메인 처리 ----------
 
-def process_file(path):
-    """파일 하나 보정. (성공 여부, 메시지) 반환."""
-    name, _ = os.path.splitext(path)
+def process_file(path, out_dir=None):
+    """파일 하나 보정. (성공 여부, 메시지) 반환.
+    out_dir: 결과 저장 폴더. None이면 원본과 같은 폴더."""
+    base = os.path.splitext(path)[0]
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+        base = os.path.join(out_dir, os.path.splitext(os.path.basename(path))[0])
     img = load_image(path)
     if img is None:
         return False, f"읽기 실패: {path}"
@@ -132,13 +136,13 @@ def process_file(path):
         return False, f"책 검출 실패: {os.path.basename(path)}"
 
     out = warp_book(img, quad)
-    save_image(name + "_보정.jpg", out)
+    save_image(base + "_보정.jpg", out)
 
     # 검출 확인용 이미지 (사각형 표시)
     dbg = cv2.resize(img, (1200, int(img.shape[0] * 1200 / img.shape[1])))
     q = quad * 1200 / img.shape[1]
     cv2.polylines(dbg, [q.astype(np.int32).reshape(-1, 1, 2)], True, (0, 255, 0), 4)
-    save_image(name + "_검출.jpg", dbg, 90)
+    save_image(base + "_검출.jpg", dbg, 90)
     return True, f"{os.path.basename(path)} -> {out.shape[1]}x{out.shape[0]}"
 
 
@@ -162,22 +166,32 @@ def pick_files():
 
 
 def main():
+    # --same-dir 옵션: 결과를 원본과 같은 폴더에 저장 (기본은 원본 폴더 아래 검출/보정 폴더)
+    same_dir = "--same-dir" in sys.argv
     paths = pick_files()
     if not paths:
         print("선택한 파일이 없습니다. 종료합니다.")
         return
 
+    src_dir = os.path.dirname(os.path.abspath(paths[0]))
+    out_dir = None if same_dir else os.path.join(src_dir, "보정")
+    if not same_dir:
+        print(f"결과 저장 폴더: {out_dir}")
+
     ok_cnt = 0
     for p in paths:
         try:
-            ok, msg = process_file(p)
+            ok, msg = process_file(p, out_dir)
             print(("OK  " if ok else "FAIL") + "  " + msg)
             if ok:
                 ok_cnt += 1
         except Exception as e:
             print(f"FAIL  {os.path.basename(p)}: {e}")
 
-    print(f"\n완료: {ok_cnt}/{len(paths)} 장 보정됨. 결과는 원본 옆에 *_보정.jpg / *_검출.jpg")
+    if same_dir:
+        print(f"\n완료: {ok_cnt}/{len(paths)} 장 보정됨. 결과는 원본 옆에 *_보정.jpg / *_검출.jpg")
+    else:
+        print(f"\n완료: {ok_cnt}/{len(paths)} 장 보정됨. 결과는 {out_dir} 폴더에 있습니다.")
 
 
 if __name__ == "__main__":
