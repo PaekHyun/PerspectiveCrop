@@ -24,7 +24,7 @@
 
 ```bash
 pip install opencv-python numpy
-python 책_원근자르기.py
+python perspective_crop.py
 ```
 
 콘솔에 파일별 성공/실패와 출력 크기가 표시됩니다.
